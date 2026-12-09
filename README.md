@@ -396,6 +396,12 @@ Paths the image fixes: `$WORKDIR` = `/home`, `$CUBRID` = `/home/CUBRID`,
 `$CTP_HOME` = `/home/cubrid-testtools/CTP`. `test rqg` also sets
 `$RQG_HOME` = `/home/cubrid-testtools-internal/random_query_generator`.
 
+`test` and `node` also read the build's `$CUBRID/share/scripts/cubrid.sh`, without its `CUBRID=`
+line, as the installers do when they turn it into `~/.cubrid.sh`. The cases then run with the
+variables an installed CUBRID gets, `MALLOC_TRIM_THRESHOLD_=0` among them, and a change to that
+file reaches the tests with the build that makes it. An `[env]` line names the variables it set.
+A build without the file stops `test` and `node`.
+
 ### Result and exit code
 
 `test` exits 0 when every case passed and 1 otherwise. It does not trust CTP's own exit code —
@@ -537,8 +543,8 @@ which is empty upstream.
 
 **The node account's environment lives in `/etc/environment`.** CTP opens a node session with a
 non-login shell that inherits none of the image's `ENV`, so `test` writes the variables the
-runners need into that file. `HOME` there is `/home`, whatever the controller's is, and `/home`
-is also the `qa` account's home directory in `/etc/passwd` — ten ha_shell cases address the build
+runners need into that file, and those the build's `cubrid.sh` set. `HOME` there is `/home`,
+whatever the controller's is, and `/home` is also the `qa` account's home directory in `/etc/passwd` — ten ha_shell cases address the build
 as `~/CUBRID`, and an ssh session starts in the account's home directory no matter what `HOME`
 says, so the two have to agree. The shell runner and the cases write next to it: `$CUBRID` is
 copied to `~/.CUBRID_SHELL_FM`, a failing case is saved under `~/ERROR_BACKUP`.

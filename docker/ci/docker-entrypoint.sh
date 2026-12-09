@@ -269,6 +269,24 @@ function run_checkout ()
   fi
 }
 
+# An installed CUBRID runs with what its cubrid.sh sets (MALLOC_TRIM_THRESHOLD_ since CBRD-25847).
+# Reading the build's own copy keeps CI on those values when they change. The installers swap its
+# CUBRID= line for the install path, which $CUBRID already is.
+function load_cubrid_env ()
+{
+  # run_test loads before prepare_node does, and a second load would find nothing new to hand the nodes.
+  [ -z "${CUBRID_ENV_VARS+set}" ] || return 0
+  local f=$CUBRID/share/scripts/cubrid.sh before
+  [ -f "$f" ] \
+    || { echo "** ERROR: no $f; cannot set the environment this build ships with" >&2; exit 1; }
+  before=$(export -p | sort)
+  . <(sed '/CUBRID=/d' "$f") \
+    || { echo "** ERROR: sourcing $f failed" >&2; exit 1; }
+  CUBRID_ENV_VARS=$(comm -13 <(echo "$before") <(export -p | sort) \
+                    | sed -n 's/^declare -x \([^=]*\)=.*/\1/p')
+  echo "[env] $f set:" $CUBRID_ENV_VARS
+}
+
 # CTP reaches nodes with jsch ChannelExec, a non-login shell that inherits none of
 # Docker's ENV, and it authenticates by password only.
 function prepare_node ()
@@ -279,6 +297,8 @@ function prepare_node ()
     || { echo "** ERROR: no CTP at $CTP_HOME; run 'checkout' or mount a CTP tree there" >&2; exit 1; }
   [ -n "$HA_NODE_PASSWORD" ] \
     || { echo "** ERROR: HA_NODE_PASSWORD is required to set up the node account" >&2; exit 1; }
+
+  load_cubrid_env
 
   echo "$NODE_USER:$HA_NODE_PASSWORD" | chpasswd
 
@@ -301,8 +321,8 @@ function prepare_node ()
   # ~/CUBRID, and both CTP and the cases put their own copies and logs next to it.
   local v
   { echo "HOME=$WORKDIR"
-    for v in CUBRID CUBRID_DATABASES CTP_HOME init_path JAVA_HOME \
-             LD_LIBRARY_PATH SHLIB_PATH LIBPATH PATH LANG TZ; do
+    for v in $(printf '%s\n' CUBRID CUBRID_DATABASES CTP_HOME init_path JAVA_HOME \
+                 LD_LIBRARY_PATH SHLIB_PATH LIBPATH PATH LANG TZ $CUBRID_ENV_VARS | sort -u); do
       echo "$v=${!v}"
     done
   } > /etc/environment
@@ -943,6 +963,7 @@ function run_test ()
               "run 'checkout' or mount a testcases tree there" >&2; exit 1; }
 
   check_scope
+  load_cubrid_env
 
   RUN_STAMP=$(mktemp)
   trap 'rm -f "$RUN_STAMP"' EXIT
