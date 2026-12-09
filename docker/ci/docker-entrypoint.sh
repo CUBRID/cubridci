@@ -233,8 +233,24 @@ function checkout_repo ()
   echo "[checkout] $repo @ $branch -> $head $(git -C "$dir" log -1 --pretty=format:'%s' 2>/dev/null)"
 }
 
+# An installed CUBRID runs with what its cubrid.sh sets (MALLOC_TRIM_THRESHOLD_ since CBRD-25847).
+# Reading the build's own copy keeps CI on those values when they change. The installers swap its
+# CUBRID= line for the install path, which $CUBRID already is.
+function load_cubrid_env ()
+{
+  local f=$CUBRID/share/scripts/cubrid.sh before
+  [ -f "$f" ] \
+    || { echo "** ERROR: no $f; cannot set the environment this build ships with" >&2; exit 1; }
+  before=$(export -p | sort)
+  . <(sed '/CUBRID=/d' "$f") \
+    || { echo "** ERROR: sourcing $f failed" >&2; exit 1; }
+  echo "[env] $f set:" $(comm -13 <(echo "$before") <(export -p | sort) \
+                         | sed -n 's/^declare -x \([^=]*\)=.*/\1/p')
+}
+
 function run_test ()
 {
+  load_cubrid_env
   checkout_repo cubrid-testtools "$BRANCH_TESTTOOLS"
   checkout_repo cubrid-testcases "$BRANCH_TESTCASES"
 
