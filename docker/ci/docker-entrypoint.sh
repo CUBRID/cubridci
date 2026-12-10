@@ -234,8 +234,8 @@ function checkout_repo ()
 }
 
 # CUBRIDQA-1735 makes CTP's prepare_tc the one test case checkout of every consumer.
-# -e is the engine commit prepare_tc picks the pinned TC commit by. Jenkins tests the source tree
-# it built, so that tree's HEAD is the commit.
+# -e names the engine commit under test. Jenkins tests the source tree it built, so that tree's
+# HEAD is the commit.
 function checkout_tc ()
 {
   local repo=$1 src engine script=$WORKDIR/cubrid-testtools/CTP/common/script/prepare_tc
