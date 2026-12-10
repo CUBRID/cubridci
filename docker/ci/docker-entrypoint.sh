@@ -233,7 +233,7 @@ function checkout_repo ()
   echo "[checkout] $repo @ $branch -> $head $(git -C "$dir" log -1 --pretty=format:'%s' 2>/dev/null)"
 }
 
-# CUBRIDQA-1735 makes CTP's prepare_tc the one test case checkout of every consumer.
+# Not checkout_repo: CTP's prepare_tc is the one test case checkout every consumer shares.
 # -e names the engine commit under test. Jenkins tests the source tree it built, so that tree's
 # HEAD is the commit.
 function checkout_tc ()

@@ -128,13 +128,13 @@ installed CUBRID gets, `MALLOC_TRIM_THRESHOLD_=0` among them, and a change to th
 the tests with the build that makes it. An `[env]` line names the variables it set. A build
 without the file stops `test`.
 
-Each run then checks both repositories out under `/home`: a clone the first time, a fetch and
-reset after that. `cubrid-testcases` comes through `CTP/common/script/prepare_tc` of the
-`cubrid-testtools` just checked out, the one test-case checkout CUBRIDQA-1735 gives every
-consumer; a `cubrid-testtools` without that script stops `test`. When the working directory
-holds the source tree with its `.git`, as in Jenkins, `prepare_tc` also gets that tree's HEAD as
-the engine commit under test. Its line reads
-`[checkout] cubrid-testcases @ develop -> <40-hex commit>`.
+Each run then checks both repositories out under `/home`. `cubrid-testtools` is a clone the
+first time and a fetch and reset after that. `cubrid-testcases` comes through
+`CTP/common/script/prepare_tc` of the `cubrid-testtools` just checked out, the one test-case
+checkout CUBRIDQA-1735 gives every consumer; a `cubrid-testtools` without that script stops
+`test`. When the source tree, in the working directory as in Jenkins or in its `cubrid/`, has
+its `.git`, `prepare_tc` also gets that tree's HEAD as the engine commit under test. Its line
+reads `[checkout] cubrid-testcases @ develop -> <40-hex commit>`.
 
 The suites then run in turn, and one that CTP itself fails stops the rest. With `medium` or
 `sql` in `TEST_SUITE`, the verdict reads the
