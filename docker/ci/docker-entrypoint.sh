@@ -241,7 +241,7 @@ function checkout_repo ()
   echo "[checkout] $repo @ $branch -> $head $(git -C "$dir" log -1 --pretty=format:'%s' 2>/dev/null)"
 }
 
-# CUBRIDQA-1735 makes CTP's prepare_tc the one test case checkout of every consumer.
+# Not checkout_repo: CTP's prepare_tc is the one test case checkout every consumer shares.
 # It takes the branch even with a commit: the link to a failed shell case names the local branch.
 # prepare_tc takes no -e with -s, so a commit already given leaves ENGINE_COMMIT unused.
 function checkout_tc ()
