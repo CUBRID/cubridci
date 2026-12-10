@@ -233,6 +233,24 @@ function checkout_repo ()
   echo "[checkout] $repo @ $branch -> $head $(git -C "$dir" log -1 --pretty=format:'%s' 2>/dev/null)"
 }
 
+# CUBRIDQA-1735 makes CTP's prepare_tc the one test case checkout of every consumer.
+# -e is the engine commit prepare_tc picks the pinned TC commit by. Jenkins tests the source tree
+# it built, so that tree's HEAD is the commit.
+function checkout_tc ()
+{
+  local repo=$1 src engine script=$WORKDIR/cubrid-testtools/CTP/common/script/prepare_tc
+  [ -x "$script" ] \
+    || { echo "** ERROR: cubrid-testtools ($BRANCH_TESTTOOLS) has no $script" >&2; exit 1; }
+  for src in . cubrid; do
+    if [ -f "$src/build.sh" ]; then
+      [ ! -e "$src/.git" ] || engine=$(git -C "$src" rev-parse --verify -q HEAD) || engine=
+      break
+    fi
+  done
+  "$script" -r "$repo" -d "$WORKDIR/$repo" -b "$BRANCH_TESTCASES" ${engine:+-e "$engine"} \
+    || exit $?
+}
+
 # An installed CUBRID runs with what its cubrid.sh sets (MALLOC_TRIM_THRESHOLD_ since CBRD-25847).
 # Reading the build's own copy keeps CI on those values when they change. The installers swap its
 # CUBRID= line for the install path, which $CUBRID already is.
@@ -252,7 +270,7 @@ function run_test ()
 {
   load_cubrid_env
   checkout_repo cubrid-testtools "$BRANCH_TESTTOOLS"
-  checkout_repo cubrid-testcases "$BRANCH_TESTCASES"
+  checkout_tc cubrid-testcases
 
   # CUBRIDQA-1093: too many cases fail with reuse_oid on; off until those cases are fixed.
   cd $WORKDIR/cubrid-testtools

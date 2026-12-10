@@ -129,8 +129,15 @@ the tests with the build that makes it. An `[env]` line names the variables it s
 without the file stops `test`.
 
 Each run then checks both repositories out under `/home`: a clone the first time, a fetch and
-reset after that. The suites then run in turn, and one that CTP itself
-fails stops the rest. With `medium` or `sql` in `TEST_SUITE`, the verdict reads the
+reset after that. `cubrid-testcases` comes through `CTP/common/script/prepare_tc` of the
+`cubrid-testtools` just checked out, the one test-case checkout CUBRIDQA-1735 gives every
+consumer; a `cubrid-testtools` without that script stops `test`. When the working directory
+holds the source tree with its `.git`, as in Jenkins, `prepare_tc` also gets that tree's HEAD as
+the engine commit under test. Its line reads
+`[checkout] cubrid-testcases @ develop -> <40-hex commit>`.
+
+The suites then run in turn, and one that CTP itself fails stops the rest. With `medium` or
+`sql` in `TEST_SUITE`, the verdict reads the
 `summary_info` files CTP wrote in this run, and this run's JUnit XML goes to `TEST_REPORT` as
 the report. That code is the same as in `test_rl8.10`, so a result reads the same here and in
 gha-ci, and a second run in the same `/home` does not count the first run's failures. The exit
