@@ -241,6 +241,22 @@ function checkout_repo ()
   echo "[checkout] $repo @ $branch -> $head $(git -C "$dir" log -1 --pretty=format:'%s' 2>/dev/null)"
 }
 
+# CUBRIDQA-1735 makes CTP's prepare_tc the one test case checkout of every consumer.
+# It takes the branch even with a commit: the link to a failed shell case names the local branch.
+function checkout_tc ()
+{
+  local repo=$1 branch=$BRANCH_TESTCASES pin=() script=$CTP_HOME/common/script/prepare_tc
+  [ -x "$script" ] \
+    || { echo "** ERROR: cubrid-testtools ($BRANCH_TESTTOOLS) has no $script" >&2; exit 1; }
+  if [[ $branch =~ ^[0-9a-f]{40}$ ]]; then
+    [ -n "$TC_BRANCH" ] \
+      || { echo "** ERROR: BRANCH_TESTCASES is a commit ($branch); name its branch in TC_BRANCH" >&2; exit 1; }
+    pin=(-s "$branch")
+    branch=$TC_BRANCH
+  fi
+  "$script" -r "$repo" -d "$WORKDIR/$repo" -b "$branch" "${pin[@]}" || exit $?
+}
+
 # defined(@array) became a fatal error in perl 5.22 and the tool still uses it, so it dies on
 # every RL8.10 perl. The guard reads the end state, not the sed, so it also passes once the
 # tool is fixed upstream. Those two lines are the only 'defined @' in the whole tool.
@@ -260,7 +276,7 @@ function run_checkout ()
 {
   setup_token
   checkout_repo cubrid-testtools "$BRANCH_TESTTOOLS"
-  checkout_repo "$TC_REPO" "$BRANCH_TESTCASES"
+  checkout_tc "$TC_REPO"
   if [ -n "$TOOL_REPO" ]; then
     checkout_repo "$TOOL_REPO" "$BRANCH_TESTTOOLS" "$TOOL_PATH"
     if [ -n "$TOOL_PATCHER" ]; then
