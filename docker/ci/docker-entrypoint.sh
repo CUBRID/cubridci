@@ -243,6 +243,7 @@ function checkout_repo ()
 
 # CUBRIDQA-1735 makes CTP's prepare_tc the one test case checkout of every consumer.
 # It takes the branch even with a commit: the link to a failed shell case names the local branch.
+# prepare_tc takes no -e with -s, so a commit already given leaves ENGINE_COMMIT unused.
 function checkout_tc ()
 {
   local repo=$1 branch=$BRANCH_TESTCASES pin=() script=$CTP_HOME/common/script/prepare_tc
@@ -253,6 +254,8 @@ function checkout_tc ()
       || { echo "** ERROR: BRANCH_TESTCASES is a commit ($branch); name its branch in TC_BRANCH" >&2; exit 1; }
     pin=(-s "$branch")
     branch=$TC_BRANCH
+  elif [ -n "$ENGINE_COMMIT" ]; then
+    pin=(-e "$ENGINE_COMMIT")
   fi
   "$script" -r "$repo" -d "$WORKDIR/$repo" -b "$branch" "${pin[@]}" || exit $?
 }

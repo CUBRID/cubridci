@@ -67,7 +67,8 @@ Two ways, both supported, and `test` treats them alike:
   category's cases repo into `/home` at the branches `$BRANCH_TESTTOOLS` and `$BRANCH_TESTCASES`
   name. The cases repo comes through `CTP/common/script/prepare_tc` of that `cubrid-testtools`,
   the one test-case checkout CUBRIDQA-1735 gives every consumer; a `cubrid-testtools` without the
-  script stops `checkout`. Its line reads `[checkout] <cases repo> @ <branch or commit> -> <40-hex>`.
+  script stops `checkout`. `$ENGINE_COMMIT`, when set, goes to `prepare_tc` as the engine commit
+  under test (`-e`). Its line reads `[checkout] <cases repo> @ <branch or commit> -> <40-hex>`.
 - **Trees prepared on the host and mounted** at `/home/cubrid-testtools` and `/home/<cases repo>`,
   with no `checkout` at all. `test` only asks that the directories be there, so a host copy — a
   `git worktree`, a tree carrying local edits — works as it stands.
@@ -384,6 +385,7 @@ $ nerdctl run --rm -v /shared:/shared -e TEST_SUITE=medium -e CODE_COVERAGE=yes 
 | `BRANCH_TESTTOOLS`  | `develop`                  | `checkout` — branch of `cubrid-testtools`, and of `cubrid-testtools-internal` for `rqg`; every verb — `$CTP_BRANCH_NAME` |
 | `BRANCH_TESTCASES`  | `develop`                  | `checkout` — test-cases branch, or a full commit SHA on `$TC_BRANCH` |
 | `TC_BRANCH`         | (unset)                    | `checkout` — the branch of the commit in `$BRANCH_TESTCASES`; required when that is a commit, unused otherwise |
+| `ENGINE_COMMIT`     | (unset)                    | `checkout` — the engine commit under test, given to `prepare_tc` as `-e`; unused when `$BRANCH_TESTCASES` is a commit |
 | `GHI_TOKEN`         | (unset)                    | `checkout` of a private repo; required for `shell`, `shell_heavy`, `shell_long`, `cci`, `jdbc`, `ha_shell` and `rqg` |
 | `TEST_REPORT`       | `/tmp/tests`               | `test` — where JUnit XML, leak reports and lcov files are collected; `node` creates it for the node account |
 | `CUBRID_DATABASES`  | `/home/CUBRID/databases`   | every category — where CUBRID keeps `databases.txt`; `node` and `test` on an HA topology create it and give it to the `qa` account |
