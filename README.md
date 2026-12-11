@@ -66,10 +66,10 @@ Two ways, both supported, and `test` treats them alike:
 - **`checkout` inside the container**, what the CI does. It checks `cubrid-testtools` and the
   category's cases repo out into `/home` at what `$BRANCH_TESTTOOLS` and `$BRANCH_TESTCASES`
   name. `cubrid-testtools` is a clone the first time and a fetch and reset after that. The
-  cases repo comes through `CTP/common/script/prepare_tc` of that `cubrid-testtools`, the one
-  test-case checkout CUBRIDQA-1735 gives every consumer; a `cubrid-testtools` without the script
-  stops `checkout`. `$ENGINE_COMMIT`, when set, goes to `prepare_tc` as the engine commit under
-  test (`-e`). The usage text in `prepare_tc` gives the `[checkout]` line it prints.
+  cases repo comes through `CTP/common/script/prepare_tc` of that `cubrid-testtools`, called
+  with `-b`, and `-s` or `-e`, from `$BRANCH_TESTCASES`, `$TC_BRANCH` and `$ENGINE_COMMIT` (see
+  [Environment](#environment)). The usage text in `prepare_tc` says what it does with them and
+  the line it prints. A `cubrid-testtools` without the script stops `checkout`.
 - **Trees prepared on the host and mounted** at `/home/cubrid-testtools` and `/home/<cases repo>`,
   with no `checkout` at all. `test` only asks that the directories be there, so a host copy — a
   `git worktree`, a tree carrying local edits — works as it stands.
