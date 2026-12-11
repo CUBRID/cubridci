@@ -133,8 +133,8 @@ first time and a fetch and reset after that. `cubrid-testcases` comes through
 `CTP/common/script/prepare_tc` of the `cubrid-testtools` just checked out, the one test-case
 checkout CUBRIDQA-1735 gives every consumer; a `cubrid-testtools` without that script stops
 `test`. When the source tree, in the working directory as in Jenkins or in its `cubrid/`, has
-its `.git`, `prepare_tc` also gets that tree's HEAD as the engine commit under test. Its line
-reads `[checkout] cubrid-testcases @ develop -> <40-hex commit>`.
+its `.git`, `prepare_tc` also gets that tree's HEAD as the engine commit under test. The usage
+text in `prepare_tc` gives the `[checkout]` line it prints.
 
 The suites then run in turn, and one that CTP itself fails stops the rest. With `medium` or
 `sql` in `TEST_SUITE`, the verdict reads the
