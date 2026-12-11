@@ -128,9 +128,15 @@ installed CUBRID gets, `MALLOC_TRIM_THRESHOLD_=0` among them, and a change to th
 the tests with the build that makes it. An `[env]` line names the variables it set. A build
 without the file stops `test`.
 
-Each run then checks both repositories out under `/home`: a clone the first time, a fetch and
-reset after that. The suites then run in turn, and one that CTP itself
-fails stops the rest. With `medium` or `sql` in `TEST_SUITE`, the verdict reads the
+Each run then checks both repositories out under `/home`. `cubrid-testtools` is a clone the
+first time and a fetch and reset after that. `cubrid-testcases` comes through
+`CTP/common/script/prepare_tc` of that `cubrid-testtools`, called with `-b $BRANCH_TESTCASES`
+and, when the source tree (`.` or `cubrid/`, as `build` finds it) has its `.git`, `-e` with
+that tree's HEAD. The usage text in `prepare_tc` says what it does with them and the line it
+prints. A `cubrid-testtools` without the script stops `test`.
+
+The suites then run in turn, and one that CTP itself fails stops the rest. With `medium` or
+`sql` in `TEST_SUITE`, the verdict reads the
 `summary_info` files CTP wrote in this run, and this run's JUnit XML goes to `TEST_REPORT` as
 the report. That code is the same as in `test_rl8.10`, so a result reads the same here and in
 gha-ci, and a second run in the same `/home` does not count the first run's failures. The exit
