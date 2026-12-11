@@ -69,7 +69,7 @@ Two ways, both supported, and `test` treats them alike:
   cases repo comes through `CTP/common/script/prepare_tc` of that `cubrid-testtools`, the one
   test-case checkout CUBRIDQA-1735 gives every consumer; a `cubrid-testtools` without the script
   stops `checkout`. `$ENGINE_COMMIT`, when set, goes to `prepare_tc` as the engine commit under
-  test (`-e`). Its line reads `[checkout] <cases repo> @ <branch or commit> -> <40-hex>`.
+  test (`-e`). The usage text in `prepare_tc` gives the `[checkout]` line it prints.
 - **Trees prepared on the host and mounted** at `/home/cubrid-testtools` and `/home/<cases repo>`,
   with no `checkout` at all. `test` only asks that the directories be there, so a host copy — a
   `git worktree`, a tree carrying local edits — works as it stands.
