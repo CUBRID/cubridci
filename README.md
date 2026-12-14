@@ -50,7 +50,7 @@ One category per run. The argument overrides `$TEST_SUITE`; give it either way.
 
 | Verb       | What it does                                                                         |
 | ---------- | ------------------------------------------------------------------------------------ |
-| `checkout` | Clones `cubrid-testtools` and the category's test-cases repo into `/home`. Retries five times with a growing delay. `rqg` gets a third repo, narrowed to the one directory it needs. |
+| `checkout` | Clones `cubrid-testtools` into `/home`, then checks out the category's test-cases repo there with that CTP's `prepare_tc`. Retries five times with a growing delay. `rqg` gets a third repo, narrowed to the one directory it needs. |
 | `test`     | Runs the category through CTP, collects JUnit XML, and judges the result.              |
 | `node`     | Prepares this container as a CTP node and waits. Needed on every host the controller does not run on. |
 | `coverage` | Writes an lcov file for this container alone. `test` collects the controller itself and runs this on the other nodes, so it is only for collecting by hand. |
@@ -63,9 +63,13 @@ never sees it.
 
 Two ways, both supported, and `test` treats them alike:
 
-- **`checkout` inside the container**, what the CI does. It clones `cubrid-testtools` and the
-  category's cases repo into `/home` at the branches `$BRANCH_TESTTOOLS` and `$BRANCH_TESTCASES`
-  name.
+- **`checkout` inside the container**, what the CI does. It checks `cubrid-testtools` and the
+  category's cases repo out into `/home` at what `$BRANCH_TESTTOOLS` and `$BRANCH_TESTCASES`
+  name. `cubrid-testtools` is a clone the first time and a fetch and reset after that. The
+  cases repo comes through `CTP/common/script/prepare_tc` of that `cubrid-testtools`, called
+  with `-b`, and `-s` or `-e`, from `$BRANCH_TESTCASES`, `$TC_BRANCH` and `$ENGINE_COMMIT` (see
+  [Environment](#environment)). The usage text in `prepare_tc` says what it does with them and
+  the line it prints. A `cubrid-testtools` without the script stops `checkout`.
 - **Trees prepared on the host and mounted** at `/home/cubrid-testtools` and `/home/<cases repo>`,
   with no `checkout` at all. `test` only asks that the directories be there, so a host copy — a
   `git worktree`, a tree carrying local edits — works as it stands.
@@ -86,9 +90,9 @@ generator is the one edit still made in place. CTP's self-update is the other pa
 
 **Running `checkout` a second time does move the tree.** It fetches the branch again and resets to
 the remote tip, so a tree at an earlier commit — or on another branch, if `$BRANCH_TESTCASES`
-changed — is moved, and `git clean -df` drops uncommitted edits. It prints what the tree held
-first and warns when the branch differs, but it never refuses: a retry re-runs `checkout`, and
-that is a normal path. Mount the tree instead if local edits have to survive.
+changed — is moved, and `git clean -df` drops uncommitted edits. For `cubrid-testtools` it prints
+what the tree held first and warns when the branch differs, but it never refuses: a retry re-runs
+`checkout`, and that is a normal path. Mount the tree instead if local edits have to survive.
 
 **The `[provenance]` lines say what actually ran.** `test` prints them at the start and again as
 soon as CTP returns:
@@ -103,8 +107,8 @@ soon as CTP returns:
 that the run held one revision of everything from end to end; the closing block also catches the
 two cases that install a release build over `$CUBRID` (see [Known limits](#known-limits)). Every
 value is read out of the container itself, from `cubrid_rel` and `git`, never from the `BRANCH_*`
-variables — and the hash is the identity, since a local branch name only records what the first
-checkout asked for. **Mount a tree's `.git` along with it**, or its line reads
+variables — and the hash is the identity, since the local branch of `cubrid-testtools` only
+records what its first checkout asked for. **Mount a tree's `.git` along with it**, or its line reads
 `@ unknown -> unknown (no usable git metadata)`; that is a note, not a failure.
 
 ### Running part of a category
@@ -380,7 +384,9 @@ $ nerdctl run --rm -v /shared:/shared -e TEST_SUITE=medium -e CODE_COVERAGE=yes 
 | ------------------- | -------------------------- | ------------------------------------------- |
 | `TEST_SUITE`        | (empty)                    | `checkout`, `test` — the category           |
 | `BRANCH_TESTTOOLS`  | `develop`                  | `checkout` — branch of `cubrid-testtools`, and of `cubrid-testtools-internal` for `rqg`; every verb — `$CTP_BRANCH_NAME` |
-| `BRANCH_TESTCASES`  | `develop`                  | `checkout` — test-cases branch              |
+| `BRANCH_TESTCASES`  | `develop`                  | `checkout` — test-cases branch, or a full commit SHA on `$TC_BRANCH` |
+| `TC_BRANCH`         | (unset)                    | `checkout` — the branch of the commit in `$BRANCH_TESTCASES`; required when that is a commit, unused otherwise |
+| `ENGINE_COMMIT`     | (unset)                    | `checkout` — the engine commit under test, given to `prepare_tc` as `-e`; unused when `$BRANCH_TESTCASES` is a commit |
 | `GHI_TOKEN`         | (unset)                    | `checkout` of a private repo; required for `shell`, `shell_heavy`, `shell_long`, `cci`, `jdbc`, `ha_shell` and `rqg` |
 | `TEST_REPORT`       | `/tmp/tests`               | `test` — where JUnit XML, leak reports and lcov files are collected; `node` creates it for the node account |
 | `CUBRID_DATABASES`  | `/home/CUBRID/databases`   | every category — where CUBRID keeps `databases.txt`; `node` and `test` on an HA topology create it and give it to the `qa` account |
@@ -430,8 +436,10 @@ argument here, never read from `$TEST_SUITE`.
 | `results` | `<category> <out>` | Copies the result file into `<out>` (`summary_info`, merged from the whole result tree, or `test_status.data`) and the JUnit XML into `<out>/test-results`; for `shell`, `feedback.log` into `<out>/artifacts` as well. For `sql_by_cci` it copies the JUnit XML alone, and `<out>/test-results` stays empty when CTP wrote none. Works after a `test` that was killed part way. |
 | `evidence` | `<category> <out> <cap>` | Archives the CTP log tree into `<out>/artifacts/ctp_log.tgz` and copies `ERROR_BACKUP` into `<out>/artifacts/ERROR_BACKUP`. A file larger than `<cap>` (`10G`, `500M`) is listed in `oversized.tsv` instead. |
 
-`checkout` also takes a full commit SHA for a tree that already has its `.git` (mounted, or checked
-out before; a fresh clone takes branches only), and fails if the tree does not end on that commit.
+`checkout` also takes full commit SHAs, and fails if a tree does not end on the commit asked for.
+`$BRANCH_TESTCASES` takes one with its branch in `$TC_BRANCH`, as `prepare_tc` takes `-s` with
+`-b`; the local branch then carries that name. `$BRANCH_TESTTOOLS` takes one only for a tree that
+already has its `.git` (mounted, or checked out before; a fresh clone takes branches only).
 
 ### Run a container
 
