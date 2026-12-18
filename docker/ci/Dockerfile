@@ -14,7 +14,7 @@ ARG JDK_RPM_VER=1:1.8.0.462.b08-2.el8
 # lcov needs EPEL; glibc-locale-source only feeds localedef, so drop it in the same layer.
 # perl-devel and ncurses-devel only build DBD::cubrid (the bundled CCI includes curses.h), and
 # Makefile.PL ignores a failed CCI build, so the static library is checked before make.
-# glibc-gconv-extra comes in with perl-devel and is not in the base image, so it goes back out.
+# glibc-gconv-extra: iconv's EUC-KR module, which CTP's sql_by_cci opens.
 # sshpass: the controller reaches the other nodes with CTP's own password account.
 # gettext: envsubst, which CMS cases use to fill their JSON request templates (regression VMs have it).
 # valgrind-gdb: vgdb, through which cases attach gdb to a client under valgrind; valgrind only recommends it.
@@ -24,7 +24,7 @@ RUN set -ex \
         && dnf install -y --setopt=tsflags=nodocs --setopt=install_weak_deps=False \
                 gcc-c++ gdb git make valgrind valgrind-gdb \
                 vim-minimal lsof procps-ng file diffutils which csh \
-                glibc-locale-source glibc-langpack-en glibc-langpack-ko \
+                glibc-locale-source glibc-langpack-en glibc-langpack-ko glibc-gconv-extra \
                 net-tools telnet wget bzip2 unzip \
                 sudo openssh-server openssh-clients \
                 java-1.8.0-openjdk-devel-$JDK_RPM_VER \
@@ -47,7 +47,7 @@ RUN set -ex \
         && make install \
         && cd / \
         && rm -rf /tmp/DBD-cubrid-$DBD_CUBRID_VER* /usr/lib64/perl5/perllocal.pod \
-        && dnf remove -y perl-devel ncurses-devel glibc-gconv-extra \
+        && dnf remove -y perl-devel ncurses-devel \
         && dnf clean all -y \
         && rm -rf /var/cache/dnf /var/tmp/* /tmp/*
 
